@@ -87,18 +87,17 @@ const faq = () => [
   ['¿Podéis ayudarnos a elegir?', 'Sí. El catálogo se puede filtrar por aroma, ocasión y clima. La atención por WhatsApp estará disponible próximamente.']
 ].map(x => `<details><summary>${x[0]}</summary><p>${x[1]}</p></details>`).join('');
 const SL = [
-  ['Novedades en ASMÉRA', 'Descubrid las fragancias de nuestra selección.', 'Ver perfumes', '#/catalogo'],
-  ['Carácter en cada nota', 'Maderas, especias y frescura.', 'Ver perfumes para hombre', '#/hombre'],
-  ['El alma de Oriente', 'Oud, ámbar y vainilla de casas árabes.', 'Ver perfumes árabes', '#/catalogo?categoria=arabes'],
-  ['Cuando cae la noche', 'Aromas intensos para vuestros planes.', 'Ver perfumes de noche', '#/catalogo?ocasion=noche']
+  { imagen: 'banner-claro.webp', titulo: 'Descubrir colección', enlace: '#/catalogo' },
+  { imagen: 'banner-oscuro.webp', titulo: 'Ver perfumes de noche', enlace: '#/catalogo?ocasion=noche' }
 ];
+const FOTOS_GENERO = { mujer: 'coleccion-mujer.png', hombre: 'coleccion-hombre.webp', unisex: 'coleccion-unisex.webp' };
 
 /* Páginas */
 function home() {
-  return `<section class="hero" aria-label="Colecciones destacadas">${SL.map((s, i) => `<div class="sl ${i ? '' : 'on'}"><div class="w"><h2>${s[0]}</h2><p>${s[1]}</p><a class="btn" href="${s[3]}">${s[2]}</a></div></div>`).join('')}
+  return `<section class="hero" aria-label="Colecciones destacadas">${SL.map((s, i) => `<a class="sl ${i ? '' : 'on'}" href="${s.enlace}" aria-label="${s.titulo}"><img src="img/${s.imagen}" alt="">${i ? `<span class="btn o hero-cta">${s.titulo}</span>` : ''}</a>`).join('')}
 <button class="fl a" aria-label="Anterior">‹</button><button class="fl s" aria-label="Siguiente">›</button><div class="pts">${SL.map((s, i) => `<button class="${i ? '' : 'on'}" aria-label="Ver colección ${i + 1}"></button>`).join('')}</div></section>
 <section class="w intro"><h1>El arte de elegir vuestro aroma</h1><p>Perfumes originales para cada estilo y cada momento, con venta en España.</p><a class="btn o" href="#/catalogo">Explorar perfumes</a></section>
-<section class="w sec"><h2>Compra por género</h2><div class="gen">${['mujer', 'hombre', 'unisex'].map(g => `<a href="#/${g}"><h3>${NOM[g]}</h3><span>${porGenero(g).length} fragancias</span><b>Ver selección</b></a>`).join('')}</div></section>
+<section class="w sec"><h2>Compra por género</h2><div class="gen">${['mujer', 'hombre', 'unisex'].map(g => `<a href="#/${g}" style="--foto-genero:url(img/${FOTOS_GENERO[g]})"><h3>${NOM[g]}</h3><span>${porGenero(g).length} ${porGenero(g).length === 1 ? 'fragancia' : 'fragancias'}</span><b>Ver selección</b></a>`).join('')}</div></section>
 <section class="w sec"><div class="cab"><h2>Del catálogo</h2><a href="#/catalogo">Ver todos</a></div><div class="grid">${CATALOGO.slice(0, 8).map(card).join('')}</div></section>
 <section class="banda"><div class="w dos"><div><h2>¿Para qué momento?</h2><div class="oc">${OCA.map(o => `<a href="${ver('catalogo', 'ocasion', o)}"><b>${NOM[o]}</b>${SUB[o]}</a>`).join('')}</div></div><div class="cl"><h2>Según el clima</h2>${CLI.map(o => `<a href="${ver('catalogo', 'clima', o)}"><b>${NOM[o]}</b>${SUB[o]}</a>`).join('')}</div></div></section>
 <section class="w sec"><div class="cab"><h2>Marcas</h2><a href="#/marcas">Ver todas</a></div>${marcas()}</section>
