@@ -95,7 +95,7 @@ const FOTOS_GENERO = { mujer: 'coleccion-mujer.png', hombre: 'coleccion-hombre.w
 /* Páginas */
 function home() {
   return `<section class="hero" aria-label="Colecciones destacadas">${SL.map((s, i) => `<a class="sl ${i ? '' : 'on'}" href="${s.enlace}" aria-label="${s.titulo}"><img src="img/${s.imagen}" alt="">${i ? `<span class="btn o hero-cta">${s.titulo}</span>` : ''}</a>`).join('')}
-<button class="fl a" aria-label="Anterior">‹</button><button class="fl s" aria-label="Siguiente">›</button><div class="pts">${SL.map((s, i) => `<button class="${i ? '' : 'on'}" aria-label="Ver colección ${i + 1}"></button>`).join('')}</div></section>
+<div class="pts">${SL.map((s, i) => `<button class="${i ? '' : 'on'}" aria-label="Ver colección ${i + 1}"></button>`).join('')}</div></section>
 <section class="w intro"><h1>El arte de elegir vuestro aroma</h1><p>Perfumes originales para cada estilo y cada momento, con venta en España.</p><a class="btn o" href="#/catalogo">Explorar perfumes</a></section>
 <section class="w sec"><h2>Compra por género</h2><div class="gen">${['mujer', 'hombre', 'unisex'].map(g => `<a href="#/${g}" style="--foto-genero:url(img/${FOTOS_GENERO[g]})"><h3>${NOM[g]}</h3><span>${porGenero(g).length} ${porGenero(g).length === 1 ? 'fragancia' : 'fragancias'}</span><b>Ver selección</b></a>`).join('')}</div></section>
 <section class="w sec"><div class="cab"><h2>Del catálogo</h2><a href="#/catalogo">Ver todos</a></div><div class="grid">${CATALOGO.slice(0, 8).map(card).join('')}</div></section>
@@ -186,7 +186,6 @@ document.addEventListener('click', e => {
     if (CONFIG.whatsapp) open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(p ? `Hola, quiero información de ${p.marca} ${p.nombre}` : 'Hola, quiero ayuda para elegir un perfume')}`, '_blank', 'noopener');
     else aviso('WhatsApp estará disponible próximamente');
   }
-  else if (b.matches('.fl')) { mover(b.matches('.s') ? 1 : -1); auto(); }
   else if (b.closest('.pts')) { ir($$('.pts button').indexOf(b)); auto(); }
   else if (b.closest('nav')) cerrarNav();
 });
