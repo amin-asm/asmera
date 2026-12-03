@@ -3,9 +3,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const NOM = { arabes: 'Árabes', disenador: 'Diseñador', nicho: 'Nicho', dia: 'Día a día', oficina: 'Oficina', noche: 'Noche', eventos: 'Citas y eventos', calido: 'Clima cálido', frio: 'Clima frío', todo: 'Todo clima', hombre: 'Hombre', mujer: 'Mujer', unisex: 'Unisex', marcas: 'Marcas', descubre: 'Descubre' };
 const SUB = { dia: 'Para llevar a diario', oficina: 'Presencia discreta', noche: 'Aromas con intensidad', eventos: 'Para ocasiones especiales', calido: 'Ligeros y frescos', frio: 'Cálidos y profundos' };
 const GEN = ['hombre', 'mujer', 'unisex'], CAT = ['arabes', 'disenador', 'nicho'], OCA = ['dia', 'oficina', 'noche', 'eventos'], CLI = ['calido', 'frio'];
-const DEP = { chandal: 'Chándal', 'chandal-futbol': 'Chándal de fútbol', botines: 'Botines' };
+const CATALOGO = PRODUCTOS.filter(p => p.foto);
 const uni = a => [...new Set(a)].sort((x, y) => x.localeCompare(y, 'es', { numeric: true }));
-const MARCAS = uni(PRODUCTOS.map(p => p.marca)), FAM = uni(PRODUCTOS.flatMap(p => p.familias));
+const MARCAS = uni(CATALOGO.map(p => p.marca)), FAM = uni(CATALOGO.flatMap(p => p.familias));
 const euro = n => n == null ? 'Precio pendiente' : new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
 const RANGOS = { bajo: ['Hasta 50 €', n => n <= 50], medio: ['De 50 a 100 €', n => n > 50 && n <= 100], alto: ['Más de 100 €', n => n > 100] };
 // Cada filtro: título, valores de un producto, opciones
@@ -16,18 +16,18 @@ const DIM = {
   clima: ['Clima', p => p.clima === 'todo' ? ['calido', 'frio', 'todo'] : [p.clima], [...CLI, 'todo']],
   familia: ['Familia olfativa', p => p.familias, FAM],
   marca: ['Marca', p => [p.marca], MARCAS],
-  conc: ['Concentración', p => [p.conc], uni(PRODUCTOS.map(p => p.conc).filter(Boolean))],
-  ml: ['Tamaño', p => [String(p.ml)], uni(PRODUCTOS.map(p => String(p.ml)))],
+  conc: ['Concentración', p => [p.conc], uni(CATALOGO.map(p => p.conc).filter(Boolean))],
+  ml: ['Tamaño', p => [String(p.ml)], uni(CATALOGO.map(p => String(p.ml)))],
   precio: ['Precio', p => p.precio == null ? [] : Object.keys(RANGOS).filter(k => RANGOS[k][1](p.precio)), Object.keys(RANGOS)]
 };
 const nombre = (k, v) => k === 'precio' ? RANGOS[v][0] : k === 'ml' ? v + ' ml' : NOM[v] || v;
-const porGenero = g => PRODUCTOS.filter(p => p.genero === g || (g !== 'unisex' && p.genero === 'unisex'));
+const porGenero = g => CATALOGO.filter(p => p.genero === g || (g !== 'unisex' && p.genero === 'unisex'));
 const ver = (r, k, v) => `#/${r}?${k}=${encodeURIComponent(v)}`;
 
 let carro = {}, timer, avisoTimer;
 try {
   const c = JSON.parse(localStorage.getItem('asmera-carro') || '{}');
-  for (const p of PRODUCTOS) if (Number.isInteger(c[p.id]) && c[p.id] > 0) carro[p.id] = Math.min(c[p.id], 10);
+  for (const p of CATALOGO) if (Number.isInteger(c[p.id]) && c[p.id] > 0) carro[p.id] = Math.min(c[p.id], 10);
 } catch { carro = {}; }
 function guardar() {
   try { localStorage.setItem('asmera-carro', JSON.stringify(carro)); } catch { /* navegación privada */ }
@@ -41,8 +41,8 @@ function aviso(t) {
 }
 
 /* Menú */
-const lista = (r, k, vs, base) => `<ul>${vs.map(v => `<li><a href="${ver(r, k, v)}"><span>${esc(nombre(k, v))}${SUB[v] ? `<br><small>${SUB[v]}</small>` : ''}</span><small>${base.filter(p => DIM[k][1](p).includes(v)).length}</small></a></li>`).join('')}</ul>`;
-const col = (t, c) => `<div><h3>${t}</h3>${c}</div>`;
+const lista = (r, k, vs, base) => `<ul>${vs.filter(v => base.some(p => DIM[k][1](p).includes(v))).map(v => `<li><a href="${ver(r, k, v)}"><span>${esc(nombre(k, v))}${SUB[v] ? `<br><small>${SUB[v]}</small>` : ''}</span><small>${base.filter(p => DIM[k][1](p).includes(v)).length}</small></a></li>`).join('')}</ul>`;
+const col = (t, c) => c === '<ul></ul>' ? '' : `<div><h3>${t}</h3>${c}</div>`;
 function menu(n) {
   if (GEN.includes(n)) {
     const b = porGenero(n);
@@ -52,11 +52,11 @@ function menu(n) {
       + `<a class="promo" href="#/${n}">Perfumes ${n === 'unisex' ? n : 'para ' + n}</a>`;
   }
   if (n === 'marcas') return CAT.map(c => {
-    const b = PRODUCTOS.filter(p => p.categoria === c);
+    const b = CATALOGO.filter(p => p.categoria === c);
     return col(NOM[c], lista('catalogo', 'marca', uni(b.map(p => p.marca)), b));
-  }).join('') + col('Todas', '<a href="#/marcas">Ver todas las marcas</a>') + `<a class="promo" href="${ver('catalogo', 'marca', 'Orientica')}">Colección Orientica</a>`;
-  return col('Ocasión', lista('catalogo', 'ocasion', OCA, PRODUCTOS)) + col('Clima', lista('catalogo', 'clima', CLI, PRODUCTOS))
-    + col('Aromas', lista('catalogo', 'familia', FAM, PRODUCTOS)) + col('Precio', lista('catalogo', 'precio', Object.keys(RANGOS), PRODUCTOS))
+  }).join('') + col('Todas', '<a href="#/marcas">Ver todas las marcas</a>');
+  return col('Ocasión', lista('catalogo', 'ocasion', OCA, CATALOGO)) + col('Clima', lista('catalogo', 'clima', CLI, CATALOGO))
+    + col('Aromas', lista('catalogo', 'familia', FAM, CATALOGO)) + col('Precio', lista('catalogo', 'precio', Object.keys(RANGOS), CATALOGO))
     + '<a class="promo" href="#/catalogo">Todo el catálogo</a>';
 }
 const desp = n => `<li><button data-menu="${n}" aria-expanded="false" aria-controls="m-${n}">${NOM[n]}</button><div class="mega" id="m-${n}"><div class="w cols">${menu(n)}</div></div></li>`;
@@ -66,7 +66,7 @@ $('#cab').innerHTML = `<div class="top">
 <div class="acc"><button class="ic" id="lupa" aria-label="Buscar" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg></button>
 <a class="ic" id="carro" href="#/carrito"><svg viewBox="0 0 24 24"><path d="M3 4h2l2 12h11l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg><b id="num"></b></a></div></div>
 <div class="bus" hidden><form><input type="search" aria-label="Buscar perfumes" placeholder="Nombre, marca o aroma"><button class="btn o">Buscar</button></form></div>
-<nav aria-label="Principal"><ul class="nl"><li><a href="#/catalogo?orden=ventas">Más vendidos</a></li>${GEN.map(desp).join('')}<li><a href="#/catalogo?categoria=arabes">Árabes</a></li>${desp('marcas')}${desp('descubre')}${Object.entries(DEP).map(([k, t]) => `<li><a href="#/${k}">${t}</a></li>`).join('')}</ul></nav>`;
+<nav aria-label="Principal"><ul class="nl"><li><a href="#/catalogo?orden=ventas">Más vendidos</a></li>${GEN.map(desp).join('')}<li><a href="#/catalogo?categoria=arabes">Árabes</a></li>${desp('marcas')}${desp('descubre')}</ul></nav>`;
 $('#pie').innerHTML = `<div class="w fc"><img class="pl" src="img/logo-original.jpeg" alt="ASMÉRA">
 <div><h3>Contacto</h3><ul><li>${CONFIG.whatsapp ? `<a href="https://wa.me/${CONFIG.whatsapp}">WhatsApp</a>` : 'WhatsApp: próximamente'}</li><li>${CONFIG.instagram ? `<a href="https://www.instagram.com/${CONFIG.instagram}">Instagram</a>` : 'Instagram: próximamente'}</li></ul></div>
 <div><h3>Información</h3><ul><li><a href="#/nosotros">Nosotros</a></li><li><a href="#/preguntas">Preguntas frecuentes</a></li><li>Maqueta: textos legales pendientes</li></ul></div></div>`;
@@ -89,7 +89,6 @@ const faq = () => [
 const SL = [
   ['Novedades en ASMÉRA', 'Descubrid las fragancias de nuestra selección.', 'Ver perfumes', '#/catalogo'],
   ['Carácter en cada nota', 'Maderas, especias y frescura.', 'Ver perfumes para hombre', '#/hombre'],
-  ['La riqueza del ámbar', 'Una colección cálida y envolvente.', 'Ver Orientica', ver('catalogo', 'marca', 'Orientica')],
   ['El alma de Oriente', 'Oud, ámbar y vainilla de casas árabes.', 'Ver perfumes árabes', '#/catalogo?categoria=arabes'],
   ['Cuando cae la noche', 'Aromas intensos para vuestros planes.', 'Ver perfumes de noche', '#/catalogo?ocasion=noche']
 ];
@@ -100,47 +99,44 @@ function home() {
 <button class="fl a" aria-label="Anterior">‹</button><button class="fl s" aria-label="Siguiente">›</button><div class="pts">${SL.map((s, i) => `<button class="${i ? '' : 'on'}" aria-label="Ver colección ${i + 1}"></button>`).join('')}</div></section>
 <section class="w intro"><h1>El arte de elegir vuestro aroma</h1><p>Perfumes originales para cada estilo y cada momento, con venta en España.</p><a class="btn o" href="#/catalogo">Explorar perfumes</a></section>
 <section class="w sec"><h2>Compra por género</h2><div class="gen">${['mujer', 'hombre', 'unisex'].map(g => `<a href="#/${g}"><h3>${NOM[g]}</h3><span>${porGenero(g).length} fragancias</span><b>Ver selección</b></a>`).join('')}</div></section>
-<section class="w sec"><div class="cab"><h2>Del catálogo</h2><a href="#/catalogo">Ver todos</a></div><div class="grid">${PRODUCTOS.slice(0, 8).map(card).join('')}</div></section>
+<section class="w sec"><div class="cab"><h2>Del catálogo</h2><a href="#/catalogo">Ver todos</a></div><div class="grid">${CATALOGO.slice(0, 8).map(card).join('')}</div></section>
 <section class="banda"><div class="w dos"><div><h2>¿Para qué momento?</h2><div class="oc">${OCA.map(o => `<a href="${ver('catalogo', 'ocasion', o)}"><b>${NOM[o]}</b>${SUB[o]}</a>`).join('')}</div></div><div class="cl"><h2>Según el clima</h2>${CLI.map(o => `<a href="${ver('catalogo', 'clima', o)}"><b>${NOM[o]}</b>${SUB[o]}</a>`).join('')}</div></div></section>
-<section class="w sec"><h2>Moda y deporte</h2><div class="dep">${Object.entries(DEP).map(([k, t]) => `<a href="#/${k}"><h3>${t}</h3><span>Próximamente</span></a>`).join('')}</div></section>
 <section class="w sec"><div class="cab"><h2>Marcas</h2><a href="#/marcas">Ver todas</a></div>${marcas()}</section>
 <section class="w sec"><div class="mis"><img src="img/logo-original.jpeg" alt=""><div><h2>Nuestra forma de entender el perfume</h2><p>Un aroma acompaña, emociona y deja recuerdo. Reunimos perfumes originales para que cada persona encuentre el suyo.</p><a class="btn" href="#/nosotros">Conocer ASMÉRA</a></div></div></section>
 <section class="w sec"><div class="cta"><span>¿Dudas entre varios aromas? Os ayudamos a elegir.</span><button class="btn" data-wa>Escribir por WhatsApp</button></div></section>
 <section class="w sec faq"><h2>Preguntas frecuentes</h2>${faq()}</section>`;
 }
 function catalogo(r, q) {
-  const base = GEN.includes(r) ? porGenero(r) : PRODUCTOS, sel = k => (q.get(k) || '').split('|').filter(Boolean), t = (q.get('q') || '').trim(), o = q.get('orden') || '';
+  const base = GEN.includes(r) ? porGenero(r) : CATALOGO, sel = k => (q.get(k) || '').split('|').filter(Boolean), t = (q.get('q') || '').trim(), o = q.get('orden') || '';
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const l = base.filter(p => Object.keys(DIM).every(k => !sel(k).length || sel(k).some(v => DIM[k][1](p).includes(v))) && norm([p.marca, p.nombre, ...p.familias].join(' ')).includes(norm(t)));
   if (o === 'nombre') l.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   if (o === 'asc' || o === 'desc') l.sort((a, b) => a.precio == null ? (b.precio == null ? 0 : 1) : b.precio == null ? -1 : (a.precio - b.precio) * (o === 'asc' ? 1 : -1));
   const orden = [['', 'Recomendados'], ['ventas', 'Más vendidos'], ['asc', 'Precio: menor a mayor'], ['desc', 'Precio: mayor a menor'], ['nombre', 'Nombre: A a Z']];
-  const filtros = Object.entries(DIM).filter(([k]) => k !== 'genero' || !GEN.includes(r)).map(([k, d]) => `<fieldset><legend>${d[0]}</legend>${d[2].map(v => `<label><input type="checkbox" data-f="${k}" value="${esc(v)}" ${sel(k).includes(v) ? 'checked' : ''}>${esc(nombre(k, v))}<span>${base.filter(p => d[1](p).includes(v)).length}</span></label>`).join('')}</fieldset>`).join('');
-  const vacio = sel('precio').length && PRODUCTOS.every(p => p.precio == null) ? 'Los precios aún están pendientes. Quitad el filtro de precio para ver perfumes.' : 'No hay perfumes con esta selección. Quitad algún filtro.';
+  const filtros = Object.entries(DIM).filter(([k]) => k !== 'genero' || !GEN.includes(r)).map(([k, d]) => [k, d, d[2].filter(v => base.some(p => d[1](p).includes(v))) ]).filter(([, , opciones]) => opciones.length).map(([k, d, opciones]) => `<fieldset><legend>${d[0]}</legend>${opciones.map(v => `<label><input type="checkbox" data-f="${k}" value="${esc(v)}" ${sel(k).includes(v) ? 'checked' : ''}>${esc(nombre(k, v))}<span>${base.filter(p => d[1](p).includes(v)).length}</span></label>`).join('')}</fieldset>`).join('');
+  const vacio = sel('precio').length && CATALOGO.every(p => p.precio == null) ? 'Los precios aún están pendientes. Quitad el filtro de precio para ver perfumes.' : 'No hay perfumes con esta selección. Quitad algún filtro.';
   return `<div class="w pag"><div class="cab"><h1>${t ? `Resultados para «${esc(t)}»` : o === 'ventas' ? 'Más vendidos' : NOM[r] || 'Catálogo'}</h1><label>Ordenar <select id="orden">${orden.map(x => `<option value="${x[0]}" ${x[0] === o ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
 ${o === 'ventas' ? '<p>Selección de ejemplo: el orden se ajustará cuando haya ventas reales.</p>' : ''}
 <div class="cat"><details class="filt" ${innerWidth > 1000 ? 'open' : ''}><summary>Filtros</summary><p>${l.length} perfumes</p>${filtros}</details>
 <div>${l.length ? `<div class="grid">${l.map(card).join('')}</div>` : `<p>${vacio}</p><a class="btn" href="#/catalogo">Ver todo el catálogo</a>`}</div></div></div>`;
 }
 function producto(id) {
-  const p = PRODUCTOS.find(x => x.id === id);
+  const p = CATALOGO.find(x => x.id === id);
   if (!p) return '<div class="w pag"><h1>Perfume no encontrado</h1><p><a class="btn" href="#/catalogo">Ver catálogo</a></p></div>';
   const datos = [['Género', NOM[p.genero]], ['Categoría', NOM[p.categoria]], ['Aromas', p.familias.join(', ')], ['Ocasión', p.ocasiones.map(x => NOM[x]).join(', ')], ['Clima', NOM[p.clima]], ['Formato', formato(p)], ...Object.entries(p.notas || {}).map(([k, v]) => [(['Salida', 'Corazón', 'Fondo'].includes(k) ? 'Notas de ' : 'Notas ') + k.toLowerCase(), v])];
   return `<div class="w prod"><div>${foto(p)}${galeria(p)}</div><div><a href="${ver('catalogo', 'marca', p.marca)}">${esc(p.marca)}</a><h1>${esc(p.nombre)}</h1><p class="precio">${euro(p.precio)}</p>${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : ''}
 <p><button class="btn o" data-add="${p.id}">Añadir al carrito</button> <button class="btn" data-wa="${p.id}">Consultar por WhatsApp</button></p>
 <h2>Acerca del perfume</h2><dl>${datos.map(x => [x[0], x[1] || 'Por confirmar']).map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><p>${p.foto ? '' : 'Ficha de ejemplo. '}Ocasión y clima son orientativos.</p></div></div>
-<section class="w sec"><div class="cab"><h2>Aromas parecidos</h2></div><div class="grid">${PRODUCTOS.filter(x => x !== p && x.familias.some(f => p.familias.includes(f))).slice(0, 4).map(card).join('')}</div></section>`;
+<section class="w sec"><div class="cab"><h2>Aromas parecidos</h2></div><div class="grid">${CATALOGO.filter(x => x !== p && x.familias.some(f => p.familias.includes(f))).slice(0, 4).map(card).join('')}</div></section>`;
 }
 function carrito() {
-  const l = PRODUCTOS.filter(p => carro[p.id]);
+  const l = CATALOGO.filter(p => carro[p.id]);
   if (!l.length) return '<div class="w pag"><h1>Carrito</h1><p>Vuestro carrito está vacío.</p><a class="btn o" href="#/catalogo">Explorar perfumes</a></div>';
   const total = l.some(p => p.precio == null) ? 'pendiente' : euro(l.reduce((s, p) => s + p.precio * carro[p.id], 0));
   return `<div class="w pag"><h1>Carrito</h1>${l.map(p => `<div class="lin"><div><b>${esc(p.marca + ' ' + p.nombre)}</b><br>${euro(p.precio)}</div><span class="q"><button data-q="-1" data-id="${p.id}" aria-label="Quitar uno de ${esc(p.nombre)}">−</button>${carro[p.id]}<button data-q="1" data-id="${p.id}" aria-label="Añadir uno de ${esc(p.nombre)}">+</button></span></div>`).join('')}
 <p class="precio">Subtotal: ${total}</p><button class="btn o" disabled>Pago con tarjeta: próximamente</button></div>`;
 }
-const depto = t => `<div class="w pag"><h1>${t}</h1><p>Estamos preparando este apartado. Los productos llegarán próximamente.</p><a class="btn o" href="#/catalogo">Ver perfumes</a></div>`;
 const PAG = {
-  ...Object.fromEntries(Object.entries(DEP).map(([k, t]) => [k, () => depto(t)])),
   '': home, carrito,
   marcas: () => `<div class="w pag"><div class="cab"><h1>Marcas</h1></div>${marcas()}</div>`,
   preguntas: () => `<div class="w pag faq"><h1>Preguntas frecuentes</h1>${faq()}</div>`,
@@ -187,7 +183,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.foto) { $('.prod .foto img').src = b.dataset.foto; $$('.mini button').forEach(x => x.setAttribute('aria-pressed', x === b)); }
   else if (b.dataset.q) { const id = b.dataset.id; carro[id] = Math.min(carro[id] + Number(b.dataset.q), 10); if (carro[id] < 1) delete carro[id]; guardar(); pintar(false); }
   else if ('wa' in b.dataset) {
-    const p = PRODUCTOS.find(x => x.id === b.dataset.wa);
+    const p = CATALOGO.find(x => x.id === b.dataset.wa);
     if (CONFIG.whatsapp) open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(p ? `Hola, quiero información de ${p.marca} ${p.nombre}` : 'Hola, quiero ayuda para elegir un perfume')}`, '_blank', 'noopener');
     else aviso('WhatsApp estará disponible próximamente');
   }
