@@ -81,10 +81,10 @@ const formato = p => [p.conc, p.ml && p.ml + ' ml'].filter(Boolean).join(', ');
 const card = p => `<article class="card"><a href="#/producto/${p.id}">${foto(p, true)}<small>${esc(p.marca)}</small><h3>${esc(p.nombre)}</h3></a><strong>${euro(p.precio)}</strong><small>${esc(formato(p))}</small><small class="fam">${esc(p.familias.join(', '))}</small><button class="btn" data-add="${p.id}">Añadir al carrito</button></article>`;
 const marcas = () => `<div class="mar">${MARCAS.map(m => `<a href="${ver('catalogo', 'marca', m)}">${esc(m)}</a>`).join('')}</div>`;
 const faq = () => [
-  ['¿Dónde hacéis envíos?', 'Vendemos en España. Los plazos y gastos de envío están por confirmar.'],
-  ['¿Cómo se paga?', 'El pago será con tarjeta. En esta maqueta todavía no se puede pagar.'],
-  ['¿Los perfumes son originales?', 'Sí, todos nuestros perfumes son originales.'],
-  ['¿Podéis ayudarnos a elegir?', 'Sí. El catálogo se puede filtrar por aroma, ocasión y clima. La atención por WhatsApp estará disponible próximamente.']
+  ['¿Cómo encuentro un perfume?', 'Puedes buscar por nombre o marca y filtrar el catálogo por familia olfativa, ocasión o clima.'],
+  ['¿Qué información incluye cada ficha?', 'Las fichas incluyen fotos, notas olfativas y el formato cuando está confirmado.'],
+  ['¿Puedo comprar ahora?', 'El catálogo está disponible para consultar. El pago online todavía no está habilitado.'],
+  ['¿Cuánto cuesta el envío?', 'Los gastos y plazos de envío están pendientes de confirmar.'],
 ].map(x => `<details><summary>${x[0]}</summary><p>${x[1]}</p></details>`).join('');
 const SL = [
   { imagen: 'banner-claro.webp', titulo: 'Descubrir colección', enlace: '#/catalogo' },
@@ -101,7 +101,6 @@ function home() {
 <section class="w sec"><div class="cab"><h2>Del catálogo</h2><a href="#/catalogo">Ver todos</a></div><div class="grid">${CATALOGO.slice(0, 8).map(card).join('')}</div></section>
 <section class="banda"><div class="w dos"><div><h2>¿Para qué momento?</h2><div class="oc">${OCA.map(o => `<a href="${ver('catalogo', 'ocasion', o)}"><b>${NOM[o]}</b>${SUB[o]}</a>`).join('')}</div></div><div class="cl"><h2>Según el clima</h2>${CLI.map(o => `<a href="${ver('catalogo', 'clima', o)}"><b>${NOM[o]}</b>${SUB[o]}</a>`).join('')}</div></div></section>
 <section class="w sec"><div class="cab"><h2>Marcas</h2><a href="#/marcas">Ver todas</a></div>${marcas()}</section>
-<section class="w sec"><div class="mis"><img src="img/logo-original.jpeg" alt=""><div><h2>Nuestra forma de entender el perfume</h2><p>Un aroma acompaña, emociona y deja recuerdo. Reunimos perfumes originales para que cada persona encuentre el suyo.</p><a class="btn" href="#/nosotros">Conocer ASMÉRA</a></div></div></section>
 <section class="w sec"><div class="cta"><span>¿Dudas entre varios aromas? Os ayudamos a elegir.</span><button class="btn" data-wa>Escribir por WhatsApp</button></div></section>
 <section class="w sec faq"><h2>Preguntas frecuentes</h2>${faq()}</section>`;
 }
